@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} · Common Time{% endblock %}
+{% block body %}
+<section class="event-head">
+  <div>
+    <h1>{{ event.title }}</h1>
+    <p class="people" id="people-count">{{ participant_count }} {{ "person" if participant_count == 1 else "people" }} on this event</p>
+  </div>
+  <div class="share">
+    <span class="share-label">Share this link</span>
+    <p id="share-url">{{ share_url }}</p>
+    <button type="button" id="copy-link">Copy link</button>
+  </div>
+</section>
+
+{% if errors %}
+<div class="errors" role="alert">
+  {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+</div>
+{% endif %}
+
+<section class="card identity">
+  {% if participant %}
+  <form id="timezone-form" class="keep-place" method="post" action="/e/{{ event.id }}/timezone">
+    <p class="signed-in">You are <strong id="current-name">{{ participant.username }}</strong></p>
+    <label>
+      <span>Your timezone</span>
+      <select name="timezone_name">
+        {% for zone in timezones %}
+        <option value="{{ zone.value }}" {% if zone.value == participant.timezone %}selected{% endif %}>{{ zone.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <input type="hidden" name="view" value="week">
+    <input type="hidden" name="cursor" value="">
+    <button type="submit">Update timezone</button>
+  </form>
+  <p class="hint">Changing timezone relabels the grid. The times you already picked stay on the same moments.</p>
+  {% else %}
+  <form id="join-form" class="keep-place" method="post" action="/e/{{ event.id }}/join">
+    <h2>Add your times</h2>
+    <div class="split">
+      <label>
+        <span>Username</span>
+        <input name="username" required maxlength="40" autocomplete="nickname" value="{{ join_values.username }}" placeholder="Your name">
+      </label>
+      <label>
+        <span>Password, optional</span>
+        <input name="password" type="password" maxlength="200" autocomplete="new-password" placeholder="Leave blank to stay unlocked">
+      </label>
+    </div>
+    <label>
+      <span>Your timezone</span>
+      <select name="timezone_name" required>
+        <option value="" {% if not join_values.timezone_name %}selected{% endif %}>Choose a timezone</option>
+        {% for zone in timezones %}
+        <option value="{{ zone.value }}" {% if zone.value == join_values.timezone_name %}selected{% endif %}>{{ zone.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <input type="hidden" name="view" value="{{ join_values.view }}">
+    <input type="hidden" name="cursor" value="{{ join_values.cursor }}">
+    <p class="hint">A username is required. Leave the password blank and anyone who types this name can edit it. Set a password to lock later edits.</p>
+    <button type="submit">Join event</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="calendar">
+  <div class="cal-bar">
+    <div class="nav">
+      <button type="button" id="prev">Previous month</button>
+      <div class="month-wrap">
+        <p id="month-label" class="month-label"></p>
+        <input id="cursor" type="date" value="{{ today }}" aria-label="Jump to a date">
+      </div>
+      <button type="button" id="next">Next month</button>
+    </div>
+  </div>
+  <p class="showing" id="showing"></p>
+  <div class="legend">
+    <span><i class="swatch empty"></i> No one</span>
+    <span><i class="swatch full"></i> Everyone</span>
+    <span><i class="swatch mine"></i> You selected it</span>
+  </div>
+  <div class="board">
+    <div id="grid" class="grid-scroll" aria-live="polite"></div>
+    <aside class="side">
+      <h2>This time</h2>
+      <div id="inspector">
+        <p class="muted">Hover a time to see who selected it.</p>
+      </div>
+      <h2>Best overlap</h2>
+      <ol id="best-list"></ol>
+    </aside>
+  </div>
+  <p id="join-hint" class="hint" hidden>Join with your name to mark times.</p>
+</section>
+<script id="boot" type="application/json">{{ boot | tojson }}</script>
+<script src="/static/js/grid.js"></script>
+{% endblock %}
